@@ -1,0 +1,25 @@
+From: Bank Security <security@fakebank-alert.com>
+To: customer@example.com
+Reply-To: support@unknown-mail.com
+Subject: URGENT: Your Bank Account Will Be Blocked!
+Date: Sun, 29 Nov 2026 10:30:00 +0530
+Message-ID: <test123@fakebank-alert.com>
+Received: from mail.fakebank-alert.com (203.0.113.45)
+Authentication-Results: mx.example.com; spf=fail; dkim=fail; dmarc=fail
+MIME-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
+
+Dear Customer,
+
+URGENT! Your bank account will be suspended today.
+
+We detected suspicious activity. Verify your account immediately
+to avoid account blocked status.
+
+Click here to verify your account:
+http://192.0.2.10/verify-account
+
+If you do not verify your identity, your account will be permanently suspended.
+
+Thank you,
+Bank Security Team

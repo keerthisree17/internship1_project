@@ -1,0 +1,8 @@
+venv/
+__pycache__/
+*.pyc
+.env
+mailtrace.db
+app_backup.py
+uploads/*
+reports/*

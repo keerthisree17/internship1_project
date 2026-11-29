@@ -1,0 +1,385 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAILTRACE | Digital Email Forensics</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#080d18;color:#e8eefc;min-height:100vh}
+header{padding:18px 5%;border-bottom:1px solid #24344d;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+.logo{font-size:25px;font-weight:bold;color:#50d9cf;letter-spacing:2px}
+.status{color:#50d9cf;font-size:12px}
+.navbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.navbar a{color:#c1cee1;text-decoration:none;padding:10px 13px;border:1px solid #24344d;border-radius:7px;font-size:13px}
+.navbar a:hover{color:#50d9cf;border-color:#50d9cf;background:#18243a}
+.navbar form{margin:0}
+.navbar button{margin:0;padding:10px 14px}
+main{max-width:1100px;margin:45px auto;padding:0 22px}
+h1{font-size:34px;margin-bottom:12px}
+.subtitle{color:#8998b2;margin-bottom:30px}
+.card{background:#111a2b;border:1px solid #24344d;border-radius:14px;padding:25px;margin-bottom:22px}
+.card h2{font-size:19px;margin-bottom:20px;color:#50d9cf}
+.upload{border:2px dashed #38516e;border-radius:12px;padding:40px;text-align:center}
+.upload p{color:#9aabc4;margin:12px}
+button{background:#50d9cf;color:#07111c;border:0;padding:13px 25px;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:20px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.stat,.domain,.location,.timeline-item,.security-item{background:#18243a;padding:17px;border-radius:10px;margin-bottom:12px;overflow-wrap:anywhere}
+.label{font-size:12px;color:#91a3bf;margin-bottom:9px}
+.value{font-size:16px;font-weight:bold}
+.risk{font-size:28px;color:#ff7676}
+li{margin:12px;color:#ffc58b;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#a9c6e8;font-size:13px}
+#results{display:none}
+#message,#reportMessage{margin-top:18px;color:#50d9cf}
+.domain h3,.location h3,.security-item h3{color:#50d9cf;margin-bottom:12px}
+.domain p,.location p,.security-item p{margin:8px 0;font-size:14px;color:#c1cee1}
+.timeline-item{border-left:3px solid #50d9cf}
+.timeline-item p{margin:7px 0;color:#c1cee1;font-size:14px}
+.security-item{border-left:4px solid #50d9cf}
+.high{border-left-color:#ff7676}
+.medium{border-left-color:#ffc58b}
+.low{border-left-color:#50d9cf}
+.badge{display:inline-block;padding:5px 10px;border-radius:5px;font-size:12px;font-weight:bold;margin:5px 0}
+.badge-high{background:#542a37;color:#ff9999}
+.badge-medium{background:#55432b;color:#ffd18c}
+.badge-low{background:#17483e;color:#75e6c7}
+.empty{color:#91a3bf;padding:12px}
+footer{text-align:center;padding:30px;color:#71819c}
+@media(max-width:600px){
+h1{font-size:27px}
+header{padding:18px}
+.navbar{width:100%}
+.navbar a{font-size:12px;padding:9px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<div>
+<div class="logo">MAILTRACE</div>
+<div class="status">&#9679; INVESTIGATION SYSTEM ONLINE</div>
+</div>
+
+<nav class="navbar">
+<a href="/">Investigation</a>
+<a href="/history">History</a>
+<a href="/analytics">Analytics</a>
+<form action="/logout" method="POST">
+<button type="submit">LOGOUT</button>
+</form>
+</nav>
+</header>
+
+<main>
+
+<h1>Email Threat Investigation</h1>
+<p class="subtitle">Email analysis, threat intelligence and digital forensics.</p>
+
+<section class="card">
+<h2>Upload Email Evidence</h2>
+
+<div class="upload">
+<p>&#128231; Upload a suspicious email</p>
+<p>Supported format: .eml | Maximum: 5 MB</p>
+<input type="file" id="emailFile" accept=".eml">
+<br>
+<button id="analyzeBtn" onclick="analyzeEmail()">ANALYZE EMAIL</button>
+</div>
+
+<p id="message"></p>
+</section>
+
+<section id="results">
+
+<div class="card">
+<h2>Investigation Overview</h2>
+<div class="grid">
+<div class="stat"><div class="label">RISK SCORE</div><div class="value risk" id="score">-</div></div>
+<div class="stat"><div class="label">RISK LEVEL</div><div class="value" id="risk">-</div></div>
+<div class="stat"><div class="label">URLS FOUND</div><div class="value" id="urlCount">-</div></div>
+<div class="stat"><div class="label">IP ADDRESSES</div><div class="value" id="ipCount">-</div></div>
+<div class="stat"><div class="label">ATTACHMENTS</div><div class="value" id="attachmentCount">-</div></div>
+<div class="stat"><div class="label">SUSPICIOUS ATTACHMENTS</div><div class="value" id="suspiciousAttachmentCount">-</div></div>
+</div>
+</div>
+
+<div class="card"><h2>Email Information</h2><div class="grid" id="emailDetails"></div></div>
+<div class="card"><h2>Threat Indicators</h2><ul id="warnings"></ul></div>
+
+<div class="card">
+<h2>&#128269; URL Security Analyzer</h2>
+<p style="color:#91a3bf;margin-bottom:15px">Rule-based URL analysis. URLs are analyzed without visiting them.</p>
+<div id="urlAnalysis"></div>
+</div>
+
+<div class="card"><h2>Extracted URLs</h2><ul id="urls"></ul></div>
+
+<div class="card">
+<h2>&#128206; Attachment Security Scanner</h2>
+<p style="color:#91a3bf;margin-bottom:15px">Checks attachment names, extensions, MIME types and file sizes.</p>
+<div id="attachmentAnalysis"></div>
+</div>
+
+<div class="card"><h2>IP Address Intelligence</h2><ul id="ips"></ul></div>
+<div class="card"><h2>IP Geolocation Investigation</h2><div id="locations"></div></div>
+<div class="card"><h2>Domain Intelligence</h2><div id="domains"></div></div>
+<div class="card"><h2>Email Authentication Results</h2><div id="authResults"></div></div>
+
+<div class="card">
+<h2>SMTP Routing Timeline</h2>
+<p style="color:#91a3bf;margin-bottom:15px">Received headers extracted from the supplied email, in their original order.</p>
+<div id="receivedHeaders"></div>
+</div>
+
+<div class="card"><h2>Complete Email Headers</h2><pre id="allHeaders"></pre></div>
+<div class="card"><h2>Email Message Content</h2><pre id="emailBody"></pre></div>
+<div class="card"><h2>Investigation Summary</h2><p id="summary"></p></div>
+
+<div class="card">
+<h2>Forensic Report</h2>
+<button onclick="downloadReport()">DOWNLOAD PDF REPORT</button>
+<p id="reportMessage"></p>
+</div>
+
+</section>
+</main>
+
+<footer>MAILTRACE | Email Threat Detection &amp; Digital Forensics</footer>
+
+<script>
+let latestResults=null;
+
+function escapeHTML(value){
+    return String(value??"").replace(/[&<>"']/g,char=>({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[char]));
+}
+
+function getBadgeClass(risk){
+    if(risk==="High")return "badge-high";
+    if(risk==="Medium")return "badge-medium";
+    return "badge-low";
+}
+
+function getRiskClass(risk){
+    if(risk==="High")return "high";
+    if(risk==="Medium")return "medium";
+    return "low";
+}
+
+function renderURLAnalysis(results){
+    const container=document.getElementById("urlAnalysis");
+
+    if(!results||!results.length){
+        container.innerHTML='<p class="empty">No URLs detected.</p>';
+        return;
+    }
+
+    container.innerHTML=results.map(item=>`
+        <div class="security-item ${getRiskClass(item.risk)}">
+            <h3>${escapeHTML(item.domain)}</h3>
+            <p><b>URL:</b> ${escapeHTML(item.url)}</p>
+            <p><b>Risk Score:</b> ${escapeHTML(item.risk_score)}/100</p>
+            <span class="badge ${getBadgeClass(item.risk)}">${escapeHTML(item.risk)} Risk</span>
+            <p><b>Status:</b> ${escapeHTML(item.status)}</p>
+            <p><b>Findings:</b></p>
+            ${
+                item.findings&&item.findings.length
+                ?`<ul>${item.findings.map(f=>`<li>${escapeHTML(f)}</li>`).join("")}</ul>`
+                :'<p>No suspicious URL patterns detected.</p>'
+            }
+        </div>
+    `).join("");
+}
+
+function renderAttachmentAnalysis(results){
+    const container=document.getElementById("attachmentAnalysis");
+
+    if(!results||!results.length){
+        container.innerHTML='<p class="empty">No email attachments detected.</p>';
+        return;
+    }
+
+    container.innerHTML=results.map(item=>`
+        <div class="security-item ${getRiskClass(item.risk)}">
+            <h3>${escapeHTML(item.filename)}</h3>
+            <p><b>Extension:</b> ${escapeHTML(item.extension)}</p>
+            <p><b>MIME Type:</b> ${escapeHTML(item.content_type)}</p>
+            <p><b>File Size:</b> ${escapeHTML(item.size_bytes)} bytes</p>
+            <span class="badge ${getBadgeClass(item.risk)}">${escapeHTML(item.risk)} Risk</span>
+            <p><b>Status:</b> ${escapeHTML(item.status)}</p>
+            <p><b>Findings:</b></p>
+            ${
+                item.findings&&item.findings.length
+                ?`<ul>${item.findings.map(f=>`<li>${escapeHTML(f)}</li>`).join("")}</ul>`
+                :'<p>No obvious attachment warnings.</p>'
+            }
+        </div>
+    `).join("");
+}
+
+async function analyzeEmail(){
+    const input=document.getElementById("emailFile");
+    const message=document.getElementById("message");
+    const button=document.getElementById("analyzeBtn");
+
+    if(!input.files.length){
+        message.textContent="Please select an email file.";
+        return;
+    }
+
+    const formData=new FormData();
+    formData.append("email",input.files[0]);
+
+    button.disabled=true;
+    message.textContent="Investigating email...";
+    document.getElementById("results").style.display="none";
+
+    try{
+        const response=await fetch("/api/analyze",{method:"POST",body:formData});
+        const data=await response.json();
+
+        if(!response.ok)throw new Error(data.error||"Analysis failed");
+
+        latestResults=data;
+        document.getElementById("results").style.display="block";
+
+        document.getElementById("score").textContent=data.analysis.risk_score+"/100";
+        document.getElementById("risk").textContent=data.analysis.risk_level;
+        document.getElementById("urlCount").textContent=data.analysis.urls.length;
+        document.getElementById("ipCount").textContent=data.ip_addresses.length;
+
+        const attachments=data.attachment_analysis||[];
+
+        document.getElementById("attachmentCount").textContent=attachments.length;
+        document.getElementById("suspiciousAttachmentCount").textContent=
+            attachments.filter(x=>x.risk==="High"||x.risk==="Medium").length;
+
+        document.getElementById("emailDetails").innerHTML=
+            Object.entries(data.email_details).map(([key,value])=>`
+                <div class="stat">
+                    <div class="label">${escapeHTML(key.replaceAll("_"," ").toUpperCase())}</div>
+                    <div class="value">${escapeHTML(value)}</div>
+                </div>
+            `).join("");
+
+        document.getElementById("warnings").innerHTML=
+            data.analysis.warnings.length
+            ?data.analysis.warnings.map(x=>`<li>${escapeHTML(x)}</li>`).join("")
+            :"<li>No warning indicators detected.</li>";
+
+        renderURLAnalysis(data.url_analysis||[]);
+
+        document.getElementById("urls").innerHTML=
+            data.analysis.urls.length
+            ?data.analysis.urls.map(x=>`<li>${escapeHTML(x)}</li>`).join("")
+            :"<li>No URLs found.</li>";
+
+        renderAttachmentAnalysis(attachments);
+
+        document.getElementById("ips").innerHTML=
+            data.ip_addresses.length
+            ?data.ip_addresses.map(x=>`<li>${escapeHTML(x.address)} - ${escapeHTML(x.type)}</li>`).join("")
+            :"<li>No IP addresses found.</li>";
+
+        document.getElementById("locations").innerHTML=
+            data.ip_geolocation.length
+            ?data.ip_geolocation.map(x=>`
+                <div class="location">
+                    <h3>${escapeHTML(x.ip)}</h3>
+                    <p><b>Status:</b> ${escapeHTML(x.status)}</p>
+                    <p><b>Country:</b> ${escapeHTML(x.country)}</p>
+                    <p><b>City:</b> ${escapeHTML(x.city)}</p>
+                    <p><b>ISP:</b> ${escapeHTML(x.isp)}</p>
+                    <p><b>Coordinates:</b> ${escapeHTML(x.latitude)}, ${escapeHTML(x.longitude)}</p>
+                </div>
+            `).join("")
+            :"<p>No IP information available.</p>";
+
+        document.getElementById("domains").innerHTML=
+            data.domain_intelligence.length
+            ?data.domain_intelligence.map(x=>`
+                <div class="domain">
+                    <h3>${escapeHTML(x.domain)}</h3>
+                    <p><b>A Records:</b> ${escapeHTML(x.a_records.join(", ")||"Not found")}</p>
+                    <p><b>MX Records:</b> ${escapeHTML(x.mx_records.join(", ")||"Not found")}</p>
+                    <p><b>SPF:</b> ${escapeHTML(x.spf_records.join(", ")||"Not found")}</p>
+                    <p><b>DMARC:</b> ${escapeHTML(x.dmarc_records.join(", ")||"Not found")}</p>
+                </div>
+            `).join("")
+            :"<p>No domains found.</p>";
+
+        document.getElementById("authResults").innerHTML=
+            data.authentication_results.length
+            ?data.authentication_results.map(x=>`<div class="timeline-item">${escapeHTML(x)}</div>`).join("")
+            :"<p>No Authentication-Results header found.</p>";
+
+        document.getElementById("receivedHeaders").innerHTML=
+            data.received_headers.length
+            ?data.received_headers.map((x,i)=>`
+                <div class="timeline-item"><b>SMTP Hop ${i+1}</b><p>${escapeHTML(x)}</p></div>
+            `).join("")
+            :"<p>No Received headers found.</p>";
+
+        document.getElementById("allHeaders").textContent=
+            Object.entries(data.headers).map(([key,value])=>key+": "+value).join("\n");
+
+        document.getElementById("emailBody").textContent=data.body||"No readable email body found.";
+        document.getElementById("summary").textContent=data.note;
+
+        message.textContent="Investigation completed successfully. Scan ID: "+data.scan_id;
+
+    }catch(error){
+        message.textContent="ERROR: "+error.message;
+    }finally{
+        button.disabled=false;
+    }
+}
+
+async function downloadReport(){
+    if(!latestResults){
+        alert("Analyze an email first.");
+        return;
+    }
+
+    const message=document.getElementById("reportMessage");
+    message.textContent="Generating PDF...";
+
+    try{
+        const response=await fetch("/api/report",{
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify(latestResults)
+        });
+
+        if(!response.ok){
+            const error=await response.json();
+            throw new Error(error.error||"Report failed");
+        }
+
+        const blob=await response.blob();
+        const url=URL.createObjectURL(blob);
+        const link=document.createElement("a");
+
+        link.href=url;
+        link.download="MAILTRACE_Forensic_Report.pdf";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+
+        message.textContent="Report downloaded successfully.";
+
+    }catch(error){
+        message.textContent="ERROR: "+error.message;
+    }
+}
+</script>
+
+</body>
+</html>

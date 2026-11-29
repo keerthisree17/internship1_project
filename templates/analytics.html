@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAILTRACE | Risk Analytics</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#080d18;color:#e8eefc;min-height:100vh}
+header{padding:22px 7%;border-bottom:1px solid #24344d;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:25px;font-weight:bold;color:#50d9cf;letter-spacing:2px}
+a{color:#50d9cf;text-decoration:none}
+main{max-width:1100px;margin:40px auto;padding:0 22px}
+.subtitle{color:#91a3bf;margin:10px 0 25px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px}
+.card{background:#111a2b;border:1px solid #24344d;border-radius:14px;padding:24px;margin-bottom:22px}
+.label{color:#91a3bf;font-size:14px}
+.number{font-size:34px;font-weight:bold;margin-top:15px;color:#50d9cf}
+.high{color:#ff8585}
+.medium{color:#ffd18c}
+.low{color:#75e6c7}
+.bar{height:17px;background:#24344d;border-radius:10px;margin:15px 0;overflow:hidden}
+.fill{height:100%;border-radius:10px;width:0}
+.highbar{background:#ff7676}
+.mediumbar{background:#e9b65c}
+.lowbar{background:#50d9cf}
+button{padding:12px 20px;background:#50d9cf;border:0;border-radius:7px;font-weight:bold;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin-top:20px}
+td,th{text-align:left;padding:13px;border-bottom:1px solid #24344d}
+th{color:#50d9cf}
+#message{color:#50d9cf;margin-top:15px}
+@media(max-width:650px){table{font-size:12px}}
+</style>
+</head>
+
+<body>
+
+<header>
+<div class="logo">MAILTRACE</div>
+<a href="/">Back to Dashboard</a>
+</header>
+
+<main>
+
+<h1>Risk Analytics Dashboard</h1>
+<p class="subtitle">Email threat statistics and investigation insights.</p>
+
+<div class="grid">
+
+<div class="card">
+<div class="label">Total Investigations</div>
+<div class="number" id="total">0</div>
+</div>
+
+<div class="card">
+<div class="label">High Risk Emails</div>
+<div class="number high" id="high">0</div>
+</div>
+
+<div class="card">
+<div class="label">Medium Risk Emails</div>
+<div class="number medium" id="medium">0</div>
+</div>
+
+<div class="card">
+<div class="label">Low Risk Emails</div>
+<div class="number low" id="low">0</div>
+</div>
+
+<div class="card">
+<div class="label">Average Risk Score</div>
+<div class="number" id="average">0</div>
+</div>
+
+</div>
+
+<section class="card">
+<h2>Risk Distribution</h2>
+
+<p class="label">High Risk</p>
+<div class="bar"><div class="fill highbar" id="highbar"></div></div>
+
+<p class="label">Medium Risk</p>
+<div class="bar"><div class="fill mediumbar" id="mediumbar"></div></div>
+
+<p class="label">Low Risk</p>
+<div class="bar"><div class="fill lowbar" id="lowbar"></div></div>
+</section>
+
+<section class="card">
+<h2>Recent Investigations</h2>
+
+<table>
+<thead>
+<tr>
+<th>Risk Score</th>
+<th>Risk Level</th>
+<th>Scan Date</th>
+</tr>
+</thead>
+<tbody id="records">
+<tr><td colspan="3">Loading...</td></tr>
+</tbody>
+</table>
+
+<p id="message"></p>
+</section>
+
+<button onclick="loadAnalytics()">REFRESH ANALYTICS</button>
+
+</main>
+
+<script>
+async function loadAnalytics(){
+
+    const message=document.getElementById("message");
+
+    try{
+        message.textContent="Loading analytics...";
+
+        const response=await fetch("/api/analytics");
+        const data=await response.json();
+
+        if(!response.ok){
+            throw new Error(data.error||"Analytics unavailable");
+        }
+
+        document.getElementById("total").textContent=data.total;
+        document.getElementById("high").textContent=data.high;
+        document.getElementById("medium").textContent=data.medium;
+        document.getElementById("low").textContent=data.low;
+        document.getElementById("average").textContent=data.average_risk;
+
+        const total=data.total||1;
+
+        document.getElementById("highbar").style.width=(data.high/total*100)+"%";
+        document.getElementById("mediumbar").style.width=(data.medium/total*100)+"%";
+        document.getElementById("lowbar").style.width=(data.low/total*100)+"%";
+
+        const tbody=document.getElementById("records");
+
+        if(!data.records.length){
+            tbody.innerHTML='<tr><td colspan="3">No investigations available.</td></tr>';
+        }else{
+            tbody.innerHTML=data.records.slice(0,10).map(item=>`
+                <tr>
+                    <td>${item.risk_score}/100</td>
+                    <td>${escapeHTML(item.risk_level)}</td>
+                    <td>${escapeHTML(item.scan_date)}</td>
+                </tr>
+            `).join("");
+        }
+
+        message.textContent="Analytics updated successfully.";
+
+    }catch(error){
+        message.textContent="ERROR: "+error.message;
+    }
+}
+
+function escapeHTML(value){
+    return String(value??"").replace(/[&<>"']/g,char=>({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[char]));
+}
+
+loadAnalytics();
+</script>
+
+</body>
+</html>

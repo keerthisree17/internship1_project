@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAILTRACE | Sign Up</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#080d18;color:#e8eefc;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{background:#111a2b;border:1px solid #24344d;border-radius:16px;padding:38px;width:100%;max-width:420px}
+.logo{text-align:center;color:#50d9cf;font-size:30px;font-weight:bold;letter-spacing:3px;margin-bottom:10px}
+.subtitle{text-align:center;color:#91a3bf;margin-bottom:30px}
+h2{text-align:center;margin-bottom:22px}
+input{width:100%;padding:14px;margin:10px 0;background:#18243a;border:1px solid #38516e;border-radius:8px;color:white;outline:none}
+input:focus{border-color:#50d9cf}
+button{width:100%;padding:14px;background:#50d9cf;color:#07111c;border:0;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:15px}
+p{text-align:center;color:#91a3bf;margin-top:22px;font-size:14px}
+a{color:#50d9cf;text-decoration:none}
+#error{color:#ff7676;margin-top:15px}
+</style>
+</head>
+<body>
+<div class="card">
+<div class="logo">MAILTRACE</div>
+<div class="subtitle">Digital Email Forensics Platform</div>
+<h2>Create Account</h2>
+
+<form id="signupForm">
+<input type="text" id="name" placeholder="Full name" required maxlength="80">
+<input type="email" id="email" placeholder="Email address" required maxlength="254">
+<input type="password" id="password" placeholder="Password (minimum 8 characters)" required minlength="8">
+<input type="password" id="confirmPassword" placeholder="Confirm password" required minlength="8">
+<button type="submit">CREATE ACCOUNT</button>
+</form>
+
+<p id="error"></p>
+<p>Already registered? <a href="/login">Sign In</a></p>
+</div>
+
+<script>
+document.getElementById("signupForm").addEventListener("submit",async function(e){
+    e.preventDefault();
+
+    const error=document.getElementById("error");
+    const password=document.getElementById("password").value;
+    const confirm=document.getElementById("confirmPassword").value;
+
+    if(password!==confirm){
+        error.textContent="Passwords do not match.";
+        return;
+    }
+
+    error.textContent="Creating your account...";
+
+    try{
+        const response=await fetch("/api/signup",{
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({
+                name:document.getElementById("name").value,
+                email:document.getElementById("email").value,
+                password:password
+            })
+        });
+
+        const data=await response.json();
+
+        if(!response.ok) throw new Error(data.error);
+
+        window.location.href="/";
+
+    }catch(err){
+        error.textContent=err.message;
+    }
+});
+</script>
+</body>
+</html>

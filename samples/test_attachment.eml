@@ -1,0 +1,31 @@
+From: Security Team <security@example.com>
+To: user@example.com
+Subject: Attachment Security Test
+Date: Sun, 29 Nov 2026 10:30:00 +0530
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="MAILTRACE123"
+
+--MAILTRACE123
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: 7bit
+
+Hello,
+
+This email contains two test attachments.
+Please analyze them using MAILTRACE.
+
+--MAILTRACE123
+Content-Type: application/octet-stream; name="invoice.exe"
+Content-Disposition: attachment; filename="invoice.exe"
+Content-Transfer-Encoding: 7bit
+
+This is harmless test content, not an executable.
+
+--MAILTRACE123
+Content-Type: text/plain; name="notes.txt"
+Content-Disposition: attachment; filename="notes.txt"
+Content-Transfer-Encoding: 7bit
+
+These are harmless test notes.
+
+--MAILTRACE123--

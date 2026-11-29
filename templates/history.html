@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAILTRACE | Investigation History</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#080d18;color:#e8eefc;min-height:100vh}
+header{padding:22px 7%;border-bottom:1px solid #24344d;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:25px;font-weight:bold;color:#50d9cf;letter-spacing:2px}
+a{color:#50d9cf;text-decoration:none}
+main{max-width:1200px;margin:40px auto;padding:0 22px}
+h1{margin-bottom:10px}
+.subtitle{color:#91a3bf;margin-bottom:25px}
+.card{background:#111a2b;border:1px solid #24344d;border-radius:14px;padding:24px;margin-bottom:22px}
+input,select{padding:12px;background:#18243a;border:1px solid #38516e;border-radius:8px;color:white;margin:5px}
+button{padding:12px 18px;background:#50d9cf;color:#07111c;border:0;border-radius:8px;font-weight:bold;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin-top:18px}
+th,td{text-align:left;padding:14px;border-bottom:1px solid #24344d;font-size:14px}
+th{color:#50d9cf}
+.badge{padding:6px 10px;border-radius:5px;font-size:12px;font-weight:bold}
+.High{background:#542a37;color:#ff9999}
+.Medium{background:#55432b;color:#ffd18c}
+.Low{background:#17483e;color:#75e6c7}
+#message{color:#50d9cf;margin-top:15px}
+#details{white-space:pre-wrap;overflow-wrap:anywhere;color:#c1cee1;margin-top:15px}
+@media(max-width:700px){table{display:block;overflow-x:auto}}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">MAILTRACE</div>
+<a href="/">← Back to Dashboard</a>
+</header>
+
+<main>
+<h1>Investigation History</h1>
+<p class="subtitle">Review and search your previous email investigations.</p>
+
+<section class="card">
+<h2>Investigation Statistics</h2>
+<br>
+<div id="stats">Loading statistics...</div>
+</section>
+
+<section class="card">
+<h2>Search Investigations</h2>
+<br>
+<input id="search" placeholder="Search sender or subject...">
+<select id="riskFilter">
+<option value="All">All Risk Levels</option>
+<option value="High Risk">High Risk</option>
+<option value="Medium Risk">Medium Risk</option>
+<option value="Low Risk">Low Risk</option>
+</select>
+<button onclick="loadHistory()">REFRESH</button>
+<p id="message"></p>
+
+<table>
+<thead>
+<tr>
+<th>Scan ID</th>
+<th>Sender</th>
+<th>Subject</th>
+<th>Risk Score</th>
+<th>Risk Level</th>
+<th>Scan Date</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="historyTable"></tbody>
+</table>
+</section>
+
+<section class="card" id="detailsCard" style="display:none">
+<h2>Investigation Details</h2>
+<div id="details"></div>
+</section>
+</main>
+
+<script>
+let investigations=[];
+
+function riskClass(level){
+    if(level==="High Risk") return "High";
+    if(level==="Medium Risk") return "Medium";
+    return "Low";
+}
+
+async function loadHistory(){
+    const message=document.getElementById("message");
+    message.textContent="Loading investigations...";
+
+    try{
+        const response=await fetch("/api/history");
+        const data=await response.json();
+
+        if(!response.ok) throw new Error(data.error||"Unable to load history.");
+
+        investigations=data.history||[];
+        renderHistory();
+        message.textContent=investigations.length+" investigations loaded.";
+
+    }catch(error){
+        message.textContent=error.message;
+    }
+}
+
+function renderHistory(){
+    const search=document.getElementById("search").value.toLowerCase();
+    const filter=document.getElementById("riskFilter").value;
+
+    const filtered=investigations.filter(item=>{
+        const matchesSearch=
+            String(item.sender||"").toLowerCase().includes(search)||
+            String(item.subject||"").toLowerCase().includes(search);
+
+        const matchesRisk=filter==="All"||item.risk_level===filter;
+
+        return matchesSearch&&matchesRisk;
+    });
+
+    const high=investigations.filter(x=>x.risk_level==="High Risk").length;
+    const medium=investigations.filter(x=>x.risk_level==="Medium Risk").length;
+    const low=investigations.filter(x=>x.risk_level==="Low Risk").length;
+
+    document.getElementById("stats").innerHTML=`
+        Total Investigations: <b>${investigations.length}</b>
+        &nbsp; | &nbsp; High: <b>${high}</b>
+        &nbsp; | &nbsp; Medium: <b>${medium}</b>
+        &nbsp; | &nbsp; Low: <b>${low}</b>
+    `;
+
+    const tbody=document.getElementById("historyTable");
+
+    if(!filtered.length){
+        tbody.innerHTML='<tr><td colspan="7">No investigations found.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML=filtered.map(item=>`
+        <tr>
+            <td>${item.id}</td>
+            <td>${escapeHTML(item.sender)}</td>
+            <td>${escapeHTML(item.subject)}</td>
+            <td>${item.risk_score}/100</td>
+            <td><span class="badge ${riskClass(item.risk_level)}">${escapeHTML(item.risk_level)}</span></td>
+            <td>${escapeHTML(item.scan_date)}</td>
+            <td><button onclick="viewDetails(${item.id})">VIEW</button></td>
+        </tr>
+    `).join("");
+}
+
+function escapeHTML(value){
+    return String(value??"").replace(/[&<>"']/g,char=>({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[char]));
+}
+
+async function viewDetails(id){
+    const response=await fetch("/api/history/"+id);
+    const data=await response.json();
+
+    if(!response.ok){
+        alert(data.error||"Unable to load investigation.");
+        return;
+    }
+
+    document.getElementById("detailsCard").style.display="block";
+    document.getElementById("details").textContent=
+        JSON.stringify(data.investigation,null,2);
+
+    document.getElementById("detailsCard").scrollIntoView({behavior:"smooth"});
+}
+
+document.getElementById("search").addEventListener("input",renderHistory);
+document.getElementById("riskFilter").addEventListener("change",renderHistory);
+
+loadHistory();
+</script>
+
+</body>
+</html>
